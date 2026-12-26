@@ -142,9 +142,10 @@ class Code
 		code_ &= 0x6DB6DB6DB6DB6DB6;
 		code_ |= _pdep_u64(static_cast<CodeType>(x), 0x9249249249249249);
 #else
-		KeyType x = toKey(0) + offset;
-		code_ &= 0x6DB6DB6DB6DB6DB6;
-		code_ |= splitBy3(x);
+		CodeType x =
+		    ((code_ | 0xEDB6DB6DB6DB6DB6ULL) + splitBy3(static_cast<KeyType>(offset))) &
+		    0x1249249249249249ULL;
+		code_ = (code_ & 0x6DB6DB6DB6DB6DB6ULL) | x;
 #endif
 	}
 
@@ -155,9 +156,10 @@ class Code
 		code_ &= 0x5B6DB6DB6DB6DB6D;
 		code_ |= _pdep_u64(static_cast<CodeType>(y), 0x2492492492492492);
 #else
-		KeyType y = toKey(1) + offset;
-		code_ &= 0x5B6DB6DB6DB6DB6D;
-		code_ |= (splitBy3(y) << 1);
+		CodeType y = ((code_ | 0xDB6DB6DB6DB6DB6DULL) +
+		              (splitBy3(static_cast<KeyType>(offset)) << 1)) &
+		             0x2492492492492492ULL;
+		code_ = (code_ & 0x5B6DB6DB6DB6DB6DULL) | y;
 #endif
 	}
 
@@ -168,9 +170,10 @@ class Code
 		code_ &= 0xB6DB6DB6DB6DB6DB;
 		code_ |= _pdep_u64(static_cast<CodeType>(z), 0x4924924924924924);
 #else
-		KeyType z = toKey(2) + offset;
-		code_ &= 0xB6DB6DB6DB6DB6DB;
-		code_ |= (splitBy3(z) << 2);
+		CodeType z = ((code_ | 0xB6DB6DB6DB6DB6DBULL) +
+		              (splitBy3(static_cast<KeyType>(offset)) << 2)) &
+		             0x4924924924924924ULL;
+		code_ = (code_ & 0xB6DB6DB6DB6DB6DBULL) | z;
 #endif
 	}
 
@@ -338,13 +341,9 @@ class Code
 #if defined(__BMI2__)  // TODO: Is correct?
 		return _pdep_u64(static_cast<CodeType>(a), 0x9249249249249249);
 #else
-		CodeType code = static_cast<CodeType>(a) & 0x1fffff;
-		code = (code | code << 32) & 0x1f00000000ffff;
-		code = (code | code << 16) & 0x1f0000ff0000ff;
-		code = (code | code << 8) & 0x100f00f00f00f00f;
-		code = (code | code << 4) & 0x10c30c30c30c30c3;
-		code = (code | code << 2) & 0x1249249249249249;
-		return code;
+		return static_cast<CodeType>(detail::SPLIT_BY_3_LUT[a & 0xFFu]) |
+		       (static_cast<CodeType>(detail::SPLIT_BY_3_LUT[(a >> 8) & 0xFFu]) << 24) |
+		       (static_cast<CodeType>(detail::SPLIT_BY_3_LUT[(a >> 16) & 0x1Fu]) << 48);
 #endif
 	}
 
